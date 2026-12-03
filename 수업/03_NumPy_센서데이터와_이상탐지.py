@@ -307,4 +307,237 @@ print(
 
 # 문제5
 filled = np.where(np.isnan(vib), np.nanmean(vib), vib)
-print("⑤", filled)
+print("⑤", filled.mean(), filled.std())
+print(np.nanmean(vib), np.nanstd(vib))
+
+# ===========================================================
+# 7. 센서마다 자가 다릅니다 - 그대로 비교하면 진동은 영원히 안 걸립니다.
+# ===========================================================
+# 유압쿨러에는 센서가 네 개 있습니다. 각각 어떤 범위의 값을 갖는지 먼저 봅니다.
+# 재기 전에 크기부터 봅니다.
+print("=" * 60)
+print("[7] 센서마다 자가 다릅니다")
+
+cols = [oil, vib, eff, power]
+labels = ["oil_temperature", "vibration", "cooling_efficiency", "cooling_power"]
+print("    센서별 범위와 평균")
+for i in range(4):
+    print(
+        "      %-19s %7.2f ~ %7.2f   평균 %7.3f"
+        % (labels[i], np.nanmin(cols[i]), np.nanmax(cols[i]), np.nanmean(cols[i]))
+    )
+
+print()
+print("[7-1] '평균에서 2 이상 떨어지면 이상' 이라는 규칙을 그대로 적용하면")
+for i in range(4):
+    far = (np.abs(cols[i] - np.nanmean(cols[i])) > 2).sum()
+    print("      %-19s 2 이상 떨어진 값 %2d 개" % (labels[i], far))
+
+print()
+print("[7-2] 그런데 실제로 고장난 시점은")
+print("    status 가 1 인 시점:", cycle[status == 1].astype(int))
+print("    그때 진동        :", vib[status == 1])
+print("    평소 진동(앞 5개):", vib[:5])
+print(
+    "    평소의 몇 배인가 : %.2f 배" % (vib[status == 1].mean() / np.nanmean(vib[:45]))
+)
+
+
+# ===================================
+# 8. 자를 통일하는 두 방법 - 정규화와 표준화
+# ===================================
+# 정규화 = 값을 0과 1 사이로 옮기는 것.
+# 표준화 = 평균을 0, 표준편차를 1이 되게 옮기는 것.
+# 표준편차 = 값들이 평균에서 평균적으로 얼마나 떨어져 있나를 하나의 숫자로 나타낸 것.
+# 크면 흩어져 있고, 작으면 모여 있습니다.
+print("=" * 60)
+print("[8] 자를 통일하는 두 가지 방법")
+
+print("[8-1] 정규화 - 가장 작은 값을 0, 가장 큰 값을 1 로")
+scaled = (oil - oil.min()) / (oil.max() - oil.min())
+# ★ 이 한 줄에 네 가지가 겹쳐 있습니다. ★안쪽부터 떼어 보세요 -
+#   oil.min()                50개 중 가장 낮은 온도
+#   oil.max() - oil.min()    가장 높은 온도와 가장 낮은 온도의 ★차이(자의 전체 길이)
+#   oil - oil.min()          모든 값에서 최솟값을 뺍니다 -> 가장 낮은 값이 0 이 됩니다
+#   (위) / (아래)             그걸 자의 전체 길이로 나눕니다 -> 가장 높은 값이 1 이 됩니다
+#   ★ 가운데 두 줄이 02단원의 브로드캐스팅입니다. 값 하나(최솟값)를 50개 전부에서
+print("    oil 원본 앞 5개  :", oil[:5])
+print("    정규화 앞 5개    :", scaled[:5])
+print("    소수점 4자리로   : %.4f %.4f %.4f %.4f %.4f" % tuple(scaled[:5]))
+print("    정규화 뒤 4개    :", scaled[-4:])
+print("    최솟값 / 최댓값  :", scaled.min(), "/", scaled.max())
+print("    0.05 아래로 뭉친 개수:", (scaled[:45] < 0.05).sum(), "/ 앞 45개")
+print()
+print("[8-1-1] 새 측정값이 들어오면 - 정규화의 약점")
+newval = 62.0
+print("    새로 들어온 oil 값: %.1f (지금까지의 최대는 %.1f)" % (newval, oil.max()))
+print(
+    "    같은 자로 정규화  : %.4f  <- 1 을 넘었습니다"  # 과거에 만든 자로 새로운 값을 정규화,,,
+    % ((newval - oil.min()) / (oil.max() - oil.min()))
+)
+print(
+    "    np.clip 으로 묶으면: %.4f"
+    % np.clip((newval - oil.min()) / (oil.max() - oil.min()), 0, 1)
+)
+
+print()
+print("[8-2] 표준화 - 평균을 0, 표준편차를 1 로")
+zoil = (oil - oil.mean()) / oil.std()
+print("    oil 평균 %.4f / 표준편차 %.4f" % (oil.mean(), oil.std()))
+print("    표준화 앞 5개    :", zoil[:5])
+print("    표준화 뒤 4개    :", zoil[-4:])
+print("    표준화한 것의 평균 / 표준편차: %.10f / %.10f" % (zoil.mean(), zoil.std()))
+
+print()
+print("[8-3] 네 센서를 전부 표준화해서 같이 놓으면")
+zvib = (vib - np.nanmean(vib)) / np.nanstd(vib)
+zeff = (eff - eff.mean()) / eff.std()
+zpow = (power - power.mean()) / power.std()
+print("    시점 47~50 의 표준화 값")
+print("      oil :", zoil[-4:])
+print("      vib :", zvib[-4:])
+print("      eff :", zeff[-4:])
+print("      pow :", zpow[-4:])
+print("    7-1 에서 0 개였던 진동이 여기서는 3 을 넘습니다")
+
+# ====================================
+# Z-score로 이상 고르기 - 3시그마 규칙
+# ====================================
+# 8번에서 만든 표준화 값(Z-score)에 기준선 하나를 그으면 이상 탐지가 됩니다.
+# Z-score = (값 - 평균) / 표준편차.
+# "이 값이 평균에서 표준편차 몇 개만큼 떨어져 있나"를 나타내는 숫자입니다.
+# z가 2면 "평균 표준편차 2개만큼 위" 라는 뜻.
+#
+# 시그마 = 표준편차를 가리키는 그리스 글자의 이름
+# "3시그마" = "표준편차 3개만큼" 이라는 뜻이고, Z가 3이라는 말과 같습니다.
+# 현장에서는 쓰리 시그마 라고 영어로 말하는 사람이 더 많습니다.
+#
+# 3시그마 규칙 =  "|Z| 가 3을 넘으면 이상으로 본다"는 널리 쓰는 관습입니다.
+# 왜 3인가? = 값이 좌우 대칭인 산 모양으로 흩어져 있을 때 |Z| > 3 인 값은
+# 전체의 0.3% 정도밖에 안나옵니다. 그래서 "천 개 중 셋 꼴로 드물다"를
+# 기준으로 삼은 것.
+
+# -중요- 3은 약속입니다. 자연법칙이 아니예요. 2로 하는 현장도 4로 하는 현장도 있습니다.
+# "좌우 대칭인 산 모양"
+print("=" * 60)
+print("[9] Z-score 로 이상을 고르기")
+
+
+zabs = np.abs(zoil)  # 절댓값. 위로 튄 것과 아래로 튄 것을 같이 보려고
+print("    oil 의 |Z| 앞 5개:", zabs[:5])
+print("    |Z| 가 가장 큰 값: %.4f / 그 시점 %d" % (zabs.max(), cycle[zabs.argmax()]))
+print("    3 시그마 밖 개수 :", (zabs > 3).sum(), "/ 시점", cycle[zabs > 3].astype(int))
+print("    2 시그마 밖 개수 :", (zabs > 2).sum(), "/ 시점", cycle[zabs > 2].astype(int))
+
+# argmax = "가장 큰 값이 몇 번째에 있나"를 알려주는 함수.
+# max는 값을 주고  argmax는 자리를 줍니다. 짝으로 외우세요.
+# argmin은 가장 작은 값의 자리.
+
+print()
+print("[9-1] 같은 일을 진동으로 (nan 이 섞인 열)")
+zvabs = np.abs(zvib)
+print(
+    "    3 시그마 밖 개수 :", (zvabs > 3).sum(), "/ 시점", cycle[zvabs > 3].astype(int)
+)
+print(
+    "    2 시그마 밖 개수 :", (zvabs > 2).sum(), "/ 시점", cycle[zvabs > 2].astype(int)
+)
+print("    nan 자리의 |Z|   :", zvabs[np.isnan(vib)][:3])
+# 왜 nan 자리의 |Z|가 nan 인가 - Z-score는 (값 - 평균) / 표준편차
+# 값이 nan 이니 뺄셈도 나눗셈도 nan이 됩니다.
+# 그리고 nan은 어떤 비교에도 False를 줍니다. 그래서 > 3 세면 조용히 빠짐.
+
+
+print("    nan 은 > 3 비교에서 False 가 되어 조용히 빠집니다")
+
+
+# =========================================
+# 10. 이상치가 자기를 숨기는 장면
+# =========================================
+# 9번은 운이 좋았습니다. 이번에는 다이캐스팅 사이클타임으로 같은 일을 해 봅니다.
+# 숫자를 먼저 눈으로보고, 분석 전에 눈으로 보는 건 언제나 남는 장사입니다.
+
+print("=" * 60)
+print("[10] 이상치가 자기를 숨기는 장면")
+
+print("    사이클타임 50개를 눈으로 보기")
+print("      1~10 번 :", ct[:10])
+print("      41~50번 :", ct[40:])
+print("    눈으로 수상한 것: 시점 43 · 46 · 48 · 50")
+
+print()
+print("[10-1] 1차 - 50개 전부로 평균과 표준편차를 재서 3시그마")
+mean0, sd0 = ct.mean(), ct.std()
+z0 = np.abs(ct - mean0) / sd0
+print("    평균 %.2f / 표준편차 %.2f" % (mean0, sd0))
+print("    중앙값 %.2f  <- 평균과 이만큼 다릅니다" % np.median(ct))
+print("    3시그마 밖:", (z0 > 3).sum(), "개 / 시점", tick[z0 > 3].astype(int))
+print("    2시그마 밖:", (z0 > 2).sum(), "개 / 시점", tick[z0 > 2].astype(int))
+print("    임계값을 2 로 낮춰도 개수가 그대로입니다")
+
+print()
+print("[10-2] 2차 - 1차에서 잡힌 것을 빼고 다시 재기")
+keep = z0 <= 3
+mean1, sd1 = ct[keep].mean(), ct[keep].std()
+z1 = np.abs(ct - mean1) / sd1
+print("    남은 개수 %d / 평균 %.2f / 표준편차 %.2f" % (keep.sum(), mean1, sd1))
+print("    3시그마 밖:", (z1 > 3).sum(), "개 / 시점", tick[z1 > 3].astype(int))
+
+print()
+print("[10-3] 멈출 때까지 반복")
+mask = np.ones(ct.size, dtype=bool)
+
+
+for turn in range(1, 6):
+    m, s = ct[mask].mean(), ct[mask].std()
+    far = np.abs(ct - m) / s > 3
+    print(
+        "    %d차: 성한 값 %2d개 / 평균 %8.2f / 표준편차 %8.2f -> 3시그마 밖 %d개 %s"
+        % (turn, mask.sum(), m, s, far.sum(), tick[far].astype(int))
+    )
+    if np.array_equal(~far, mask):
+        print("    %d차에서 결과가 안 바뀝니다. 여기서 멈춥니다." % turn)
+        break
+    mask = ~far
+
+
+# ===========================================
+# 11. 임계값을 바꿔 보기 사분위수라는 다른 자로 검산
+# ===========================================
+# 10번에서 "임계값을 2 로 낮춰도 그대로"를 봤습니다. 끝까지 내려 봅니다.
+
+print("=" * 60)
+print("[11] 임계값을 바꿔 보기 · 그리고 다른 자로 검산")
+
+print("    1차 평균·표준편차로 임계값만 바꾸면")
+for t in (1.0, 1.5, 2.0, 2.5, 3.0):
+    print(
+        "      |Z| > %.1f  ->  %2d 개  %s"
+        % (t, (z0 > t).sum(), tick[z0 > t].astype(int))
+    )
+
+print()
+print("    마지막 차수 평균·표준편차로 같은 임계값을 쓰면")
+mf, sf = ct[mask].mean(), ct[mask].std()
+zf = np.abs(ct - mf) / sf
+for t in (1.0, 1.5, 2.0, 2.5, 3.0):
+    print(
+        "      |Z| > %.1f  ->  %2d 개  %s"
+        % (t, (zf > t).sum(), tick[zf > t].astype(int))
+    )
+
+
+print()
+print("[11-1] 사분위수로 한 번에 - 평균을 안 쓰는 자")
+q1, q3 = np.percentile(ct, [25, 75])
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+
+print("    1사분위 %.2f / 3사분위 %.2f / IQR %.2f" % (q1, q3, iqr))
+print("    바깥 경계: %.2f 아래 또는 %.2f 위" % (low, high))
+far_iqr = (ct < low) | (ct > high)
+print("    바깥 개수:", far_iqr.sum(), "개 / 시점", tick[far_iqr].astype(int))
+print(
+    "    10-3 의 마지막 차수와 같은 답인가:",
+    np.array_equal(tick[far_iqr], tick[zf > 3]),
+)
