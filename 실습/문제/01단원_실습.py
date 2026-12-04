@@ -51,9 +51,27 @@ with open("17_열처리_공정.csv", encoding="utf-8-sig") as f:
 #  ── 힌트 ── print 만으로는 BOM 이 안 보임. repr() 로 감싸야 '\ufeff' 가 보인다.
 #  ── 힌트 ── ops[:4] · sorted(ops)[:3] · sorted(ops)[-3:] / 비율은 개수 / len(ops) 를 .1% 로
 #
-
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+with open("17_열처리.csv", encoding="utf-8") as f:
+    first = f.readline().strip()
+print(repr(first))
+a = first.split(",")[0]
+print(repr(a), len(a))
 
+with open("17_열처리.csv", encoding="utf-8-sig") as f:
+    first2 = f.readline().strip()
+b = first2.split(",")[0]
+print(repr(b), len(b))
+print(a == "측정시각", b == "측정시각")
+
+ops = [float(row[3]) for row in rows]
+print(f"{ops[:4]} ...총 {len(ops)}개")
+ops_avg = sum(ops) / len(ops)
+print(f"평균 {ops_avg:.2f} | 10칸 {ops_avg:10.1f}|")
+ops_full = [v for v in ops if v == 100.0]
+print(f"100 찍은 줄 {len(ops_full):>3d}개 | 비율 {len(ops_full) / len(ops):.1%}")
+print(f"작은 3개: {sorted(ops)[:3]} | 큰 3개: {sorted(ops)[-3:]}")
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -93,7 +111,27 @@ with open("17_열처리_공정.csv", encoding="utf-8-sig") as f:
 #
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+lot_cnt = {}
+for row in rows:
+    lot_cnt[row[1]] = lot_cnt.get(row[1], 0) + 1
+state_cnt = {}
+for row in rows:
+    state_cnt[row[5]] = state_cnt.get(row[5], 0) + 1
+print("배치별: ", lot_cnt)
+print("상태별: ", state_cnt)
+print(f"검산: {sum(lot_cnt.values())} / {sum(state_cnt.values())} / 전체 {len(rows)}")
 
+times = sorted(set(row[0] for row in rows))
+lots = sorted(set(row[1] for row in rows))
+print(
+    f"측정시각 {len(times)} 종 x 배치 {len(lots)} 종 = {len(times) * len(lots)} / 실제 {len(rows)}"
+)
+have = set((row[0], row[1]) for row in rows)
+for t in times:
+    for lot in lots:
+        if (t, lot) not in have:
+            print("빠진 측정:", lot, t)
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -131,6 +169,37 @@ with open("17_열처리_공정.csv", encoding="utf-8-sig") as f:
 #
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+
+
+def stat(values):
+    m = sum(values) / len(values)
+    return {
+        "개수": len(values),
+        "평균": round(m, 2),
+        "최대": max(values),
+        "최소": min(values),
+        "범위": round(max(values) - min(values), 2),
+        "흔들림": round(sum(abs(v - m) for v in values) / len(values), 2),
+    }
+
+
+shake = {}
+for lot in ("로트A", "로트B", "로트C"):
+    s = stat([float(row[3]) for row in rows if row[1] == lot])
+    print(lot, s)
+    shake[lot] = s["흔들림"]
+print(f"흔들림 가장 큰 배치: {max(shake, key=shake.get)}")
+
+cps = [float(row[4]) for row in rows]
+cp_avg = sum(cps) / len(cps)
+cp_spread = sum(abs(v - cp_avg) for v in cps) / len(cps)
+print(f"평균 {round(cp_avg, 4)} / 흔들림 {round(cp_spread, 4)}")
+for k in (3, 5):
+    far = [row for row in rows if abs(float(row[4]) - cp_avg) > k * cp_spread]
+    print(f"흔들림 {k}배 초과: {len(far)}건")
+    for row in far:
+        print(f"    {row[1]} {row[0]}  CP값 {row[4]}  상태={row[5]}")
 
 
 # ---------------------------------------------------------------------
@@ -174,6 +243,45 @@ with open("17_열처리_공정.csv", encoding="utf-8-sig") as f:
 #
 
 # TODO: 여기에 코드를 쓰세요
+by_cp = sorted(rows, key=lambda row: float(row[4]), reverse=True)[:3]
+for row in by_cp[:3]:
+    print([row[0], row[1], row[4]])
+by_temp = sorted(rows, key=lambda row: float(row[2]))
+for row in by_temp[:3]:
+    print([row[0], row[1], row[2], row[5]])
+temps = [float(row[2]) for row in rows]
+span = max(temps) - min(temps)
+print(round(span, 1), "넓다" if span > 10 else "좁다")
+
+
+for i in range(len(dirty_header)):
+    blank = 0
+    for row in dirty:
+        if row[i] == "":
+            blank += 1
+    if blank > 0:
+        print(f"{dirty_header[i]}: 빈 칸 {blank}개")
+
+try:
+    t2 = [float(row[2]) for row in dirty]
+except ValueError as e:
+    print("ValueError:", e)
+
+skip = []
+zero = []
+for row in dirty:
+    if row[2] == "":
+        zero.append(0.0)
+    else:
+        skip.append(float(row[2]))
+        zero.append(float(row[2]))
+m_skip = sum(skip) / len(skip)
+m_zero = sum(zero) / len(zero)
+print(f"건너뛰기: {len(skip)}개 평균 {round(m_skip, 2)}")
+print(f"0 채우기: {len(zero)}개 평균 {round(m_zero, 2)}")
+print(
+    f"차이 {round(m_skip - m_zero, 2)} / 검산 {len(skip)} + {len(zero)} - {len(skip)} = {len(dirty)}"
+)
 
 
 # ---------------------------------------------------------------------
@@ -215,6 +323,23 @@ with open("17_열처리_공정.csv", encoding="utf-8-sig") as f:
 #
 
 # TODO: 여기에 코드를 쓰세요
+line_names = sorted(set(row[6] for row in dirty))
+print(f"{'라인':<4}{'줄':>4}{'유효':>5}{'빈칸':>5}{'CP평균':>9}{'이상':>5}{'비율':>8}")
+n_sum = 0
+bad_sum = 0
+for line in line_names:
+    part = [row for row in dirty if row[6] == line]
+    vals = [float(row[3]) for row in part if row[3] != ""]
+    blank = len(part) - len(vals)
+    avg = sum(vals) / len(vals)
+    bad = len([row for row in part if row[7] == "이상"])
+    n = len(part)
+    print(f"{line:<4}{n:>5}{len(vals):>6}{blank:>6}{avg:>10.4f}{bad:>6}{bad / n:>9.1%}")
+    n_sum += n
+    bad_sum += bad
+print(
+    f"검산: 줄 {n_sum} / {len(dirty)} | 이상 {bad_sum} / {len([row for row in dirty if row[7] == "이상"])}"
+)
 
 
 # ---------------------------------------------------------------------
