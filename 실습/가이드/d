@@ -1,0 +1,2 @@
+raw = [0. 1.1 2.6 3.8]
+x = raw.astype(int)

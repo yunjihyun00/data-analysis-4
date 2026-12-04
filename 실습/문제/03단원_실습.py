@@ -19,14 +19,18 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "d
 # =====================================================================
 np.set_printoptions(precision=2, suppress=True)  # 소수 2자리까지만 보이게. 값은 그대로
 
-die = np.loadtxt("11_diecasting_series.csv", delimiter=",", skiprows=1, encoding="utf-8-sig")
+die = np.loadtxt(
+    "11_diecasting_series.csv", delimiter=",", skiprows=1, encoding="utf-8-sig"
+)
 tick = die[:, 0]  # 시점 1~50
 ct = die[:, 1]  # 사이클타임
 cyl = die[:, 2]  # 실린더압력
 inj = die[:, 3]  # 주조압력
 clamp = die[:, 4]  # 형체력
 
-cool = np.genfromtxt("11_hydraulic_cooler.csv", delimiter=",", skip_header=1, encoding="utf-8-sig")
+cool = np.genfromtxt(
+    "11_hydraulic_cooler.csv", delimiter=",", skip_header=1, encoding="utf-8-sig"
+)
 cycle = cool[:, 0]  # 1~50
 oil = cool[:, 1]  # oil_temperature
 vib = cool[:, 2]  # vibration (nan 6개)
@@ -118,7 +122,6 @@ status = cool[:, 5]  # 고장이면 1
 #  oil·vib·eff·power = cool 1·2·3·4번 열 (11_hydraulic_cooler.csv)
 
 # TODO: 여기에 코드를 쓰세요
-
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
 #    [47 48 49 50] True

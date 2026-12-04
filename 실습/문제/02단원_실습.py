@@ -19,7 +19,11 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "d
 # =====================================================================
 np.set_printoptions(suppress=True)  # e+07 같은 지수 표기 끄기. 보이는 것만 바뀜
 mct = np.loadtxt(
-    "10_mct_tool.csv", delimiter=",", skiprows=1, usecols=(1, 2, 3, 4, 5), encoding="utf-8-sig"
+    "10_mct_tool.csv",
+    delimiter=",",
+    skiprows=1,
+    usecols=(1, 2, 3, 4, 5),
+    encoding="utf-8-sig",
 )  # 공구번호 뺀 40행 5열
 cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의 열 순서 (0~4번)
 
@@ -34,6 +38,8 @@ cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의
 #        shape 는 괄호 없이! full.shape() 는 오류예요.
 
 # TODO: 여기에 코드를 쓰세요
+full = np.loadtxt("10_mct_tool.csv", delimiter=",", skiprows=1, encoding="utf-8-sig")
+print(full.shape, full.ndim, full.size, full.dtype)
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -50,6 +56,8 @@ cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의
 #  전류 = mct 2번 열 (10_mct_tool.csv 의 '전류')
 
 # TODO: 여기에 코드를 쓰세요
+cur = mct[:, 2]
+print(cur[:5], round(cur.mean(), 2))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -67,7 +75,7 @@ cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의
 #  열 순서 = [준비] 의 cols (사이클타임 · 온도 · 전류 · 회전수 · 토크)
 
 # TODO: 여기에 코드를 쓰세요
-
+print(np.round(mct.mean(axis=0), 2))
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
 #    [15012.02    30.02    23.58  4212.62    10.7 ]
@@ -84,7 +92,9 @@ cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의
 #  사이클타임 = mct 0번 열 (10_mct_tool.csv 의 '사이클타임')
 
 # TODO: 여기에 코드를 쓰세요
-
+cyc = mct[:, 0]
+normal = (cyc - cyc.min()) / (cyc.max() - cyc.min())
+print(np.round(normal[:5], 2), normal.min(), normal.max())
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
 #    [1.   0.71 0.71 0.71 0.71] 0.0 1.0
@@ -102,6 +112,12 @@ cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의
 #  회전수 = mct 3번 열 · 사이클타임 = 0번 열 · 토크 = 4번 열 (10_mct_tool.csv)
 
 # TODO: 여기에 코드를 쓰세요
+usual = mct[:, 3] == 4603
+for name, m in (("4603", usual), ("나머지", ~usual)):
+    rows = mct[m]
+    print(
+        f"({name} {len(rows)} 줄 / {round(rows[:, 0].mean(), 2)} / {np.median(rows[:, 4])}"
+    )
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
