@@ -35,6 +35,10 @@ os.makedirs(OUT, exist_ok=True)
 #  힌트) df.columns 를 그냥 찍으면 Index(...) 로 나옵니다. list() 로 감싸세요.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+raw = pd.read_csv("12_metro_compressor.csv", encoding="utf-8-sig")
+print("shape:", raw.shape)
+print("열 이름:", list(raw.columns))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -52,6 +56,15 @@ os.makedirs(OUT, exist_ok=True)
 #  힌트) 인덱스로 보낸 열은 열 수에서 빠집니다. 세 열을 골라도 열 수는 2.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+picked = pd.read_csv(
+    "12_metro_compressor.csv",
+    encoding="utf-8-sig",
+    usecols=["측정시각", "오일온도", "가동상태"],
+    index_col="측정시각",
+)
+print("shape:", picked.shape)
+print("열 이름:", list(picked.columns))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -69,6 +82,8 @@ os.makedirs(OUT, exist_ok=True)
 #        isna() 로 빈 칸 표를 만들고 .sum() 하면 열마다 셉니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+print(df.isna().sum())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -93,6 +108,9 @@ os.makedirs(OUT, exist_ok=True)
 #        가운데 값은 0 근처, 평균은 그보다 훨씬 큽니다. 둘 다 맞는 숫자입니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+amp = df["모터전류"]
+print("mean %.4f / median %.2f" % (amp.mean(), amp.median()))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -110,6 +128,12 @@ os.makedirs(OUT, exist_ok=True)
 #        경로는 os.path.join(OUT, "04_작은표_요약.csv"), encoding="utf-8-sig".
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+sheet = pd.DataFrame({"값있는칸": small.count(), "빈칸": small.isna().sum(), "종류수": small.nunique()})
+print(sheet.to_string())
+path = os.path.join(OUT, "04_작은표_요약.csv")
+sheet.to_csv(path, encoding="utf-8-sig", index_label="열이름")
+print("다시 읽기:", pd.read_csv(path, encoding="utf-8-sig").shape)
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────

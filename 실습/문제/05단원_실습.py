@@ -33,6 +33,8 @@ master = pd.read_csv("13_diecasting_master.csv", encoding="utf-8-sig")  # 설비
 #        iloc 은 번호로 고르고 파이썬 목록 자르기처럼 끝이 빠집니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+print("loc[0:5]:", len(small.loc[0:5]), "줄 / iloc[0:5]:", len(small.iloc[0:5]), "줄")
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -50,6 +52,9 @@ master = pd.read_csv("13_diecasting_master.csv", encoding="utf-8-sig")  # 설비
 #        (shot["형체력"] > 350) & (shot["사이클타임"] > 30) 처럼 조건마다 괄호.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+both = (shot["형체력"] > 350) & (shot["사이클타임"] > 30)
+print("두 조건 다:", int(both.sum()), "줄")
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -66,6 +71,9 @@ master = pd.read_csv("13_diecasting_master.csv", encoding="utf-8-sig")  # 설비
 #        빈 칸(14줄)은 맨 뒤로 가서, 작은 순 + tail() 로 보면 nan 만 나옵니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+top = shot.sort_values("형체력", ascending=False, kind="stable")
+print(top[["샷", "설비ID", "형체력"]].head(3).to_string())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -86,6 +94,9 @@ master = pd.read_csv("13_diecasting_master.csv", encoding="utf-8-sig")  # 설비
 #        how 에 따라 짝 없는 줄을 남기느냐 버리느냐가 달라집니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+for how in ["inner", "left", "right", "outer"]:
+    print(how, pd.merge(shot, master, on="설비ID", how=how).shape)
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -106,6 +117,12 @@ master = pd.read_csv("13_diecasting_master.csv", encoding="utf-8-sig")  # 설비
 #        같은 초과량끼리 순서가 고정되게 kind="stable" 을 줍니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+full = pd.merge(shot, master, on="설비ID", how="left")
+check = full.loc[full["형체력"] > full["정격형체력"]].copy()
+check["초과량"] = check["형체력"] - check["정격형체력"]
+ranked = check.sort_values("초과량", ascending=False, kind="stable")
+print(ranked[["샷", "설비ID", "초과량"]].head(5).to_string())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────

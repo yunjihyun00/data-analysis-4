@@ -49,6 +49,9 @@ status = cool[:, 5]  # 고장이면 1
 #  vib = cool 2번 열 (11_hydraulic_cooler.csv 의 'vibration')
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+gap = np.isnan(vib)  # vib = 11_hydraulic_cooler.csv 의 'vibration' 열
+print(gap.sum(), cycle[gap].astype(int))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -67,6 +70,9 @@ status = cool[:, 5]  # 고장이면 1
 #  vib = cool 2번 열 (11_hydraulic_cooler.csv 의 'vibration')
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+vib_f = np.where(np.isnan(vib), np.nanmean(vib), vib)  # vib = 'vibration' 열
+print(np.isnan(vib_f).sum(), "%.4f" % vib_f.mean())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -84,6 +90,10 @@ status = cool[:, 5]  # 고장이면 1
 #  eff = cool 3번 열 ('cooling_efficiency') · status = cool 5번 열 (11_hydraulic_cooler.csv)
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+z = np.abs(eff - eff.mean()) / eff.std()  # eff = 'cooling_efficiency' 열
+print((z > 3).sum(), cycle[z > 3].astype(int))
+print(np.array_equal(cycle[z > 3], cycle[status == 1]))  # status = 'status' 열
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -103,6 +113,13 @@ status = cool[:, 5]  # 고장이면 1
 #  ct = die 1번 열 (11_diecasting_series.csv 의 '사이클타임')
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+q1, q3 = np.percentile(ct, [25, 75])  # ct = 11_diecasting_series.csv 의 '사이클타임' 열
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print("%.2f ~ %.2f" % (low, high))
+far = (ct < low) | (ct > high)
+print(far.sum(), tick[far].astype(int))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -122,6 +139,13 @@ status = cool[:, 5]  # 고장이면 1
 #  oil·vib·eff·power = cool 1·2·3·4번 열 (11_hydraulic_cooler.csv)
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+vib_f = np.where(np.isnan(vib), np.nanmean(vib), vib)
+four = np.column_stack([oil, vib_f, eff, power])  # oil_temperature · vibration · cooling_efficiency · cooling_power
+z4 = np.abs((four - four.mean(axis=0)) / four.std(axis=0))
+votes = (z4 > 3).sum(axis=1)  # 시점마다 걸린 센서 수
+print(cycle[votes >= 2].astype(int), np.array_equal(cycle[votes >= 2], cycle[status == 1]))
+
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
 #    [47 48 49 50] True

@@ -38,6 +38,7 @@ cols = ["사이클타임", "온도", "전류", "회전수", "토크"]  # mct 의
 #        shape 는 괄호 없이! full.shape() 는 오류예요.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 full = np.loadtxt("10_mct_tool.csv", delimiter=",", skiprows=1, encoding="utf-8-sig")
 print(full.shape, full.ndim, full.size, full.dtype)
 
@@ -56,6 +57,7 @@ print(full.shape, full.ndim, full.size, full.dtype)
 #  전류 = mct 2번 열 (10_mct_tool.csv 의 '전류')
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 cur = mct[:, 2]
 print(cur[:5], round(cur.mean(), 2))
 
@@ -75,6 +77,7 @@ print(cur[:5], round(cur.mean(), 2))
 #  열 순서 = [준비] 의 cols (사이클타임 · 온도 · 전류 · 회전수 · 토크)
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 print(np.round(mct.mean(axis=0), 2))
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -92,6 +95,7 @@ print(np.round(mct.mean(axis=0), 2))
 #  사이클타임 = mct 0번 열 (10_mct_tool.csv 의 '사이클타임')
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 cyc = mct[:, 0]
 normal = (cyc - cyc.min()) / (cyc.max() - cyc.min())
 print(np.round(normal[:5], 2), normal.min(), normal.max())
@@ -112,6 +116,7 @@ print(np.round(normal[:5], 2), normal.min(), normal.max())
 #  회전수 = mct 3번 열 · 사이클타임 = 0번 열 · 토크 = 4번 열 (10_mct_tool.csv)
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 usual = mct[:, 3] == 4603
 for name, m in (("4603", usual), ("나머지", ~usual)):
     rows = mct[m]

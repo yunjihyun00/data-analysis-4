@@ -30,7 +30,9 @@ weld = pd.read_csv("16_welding.csv", encoding="utf-8-sig")  # 용접 표 162행 
 #  힌트) cast.nlargest(3, "사이클타임") 다음에 [["샷", "사이클타임", "상태"]]
 
 # TODO: 여기에 코드를 쓰세요
-
+print("=" * 60)
+top3 = cast.nlargest(3, "사이클타임")
+print(top3[["샷", "사이클타임", "상태"]].to_string(index=False))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -51,7 +53,15 @@ weld = pd.read_csv("16_welding.csv", encoding="utf-8-sig")  # 용접 표 162행 
 #        경계 밖은 (s < low) | (s > high)
 
 # TODO: 여기에 코드를 쓰세요
-
+print("=" * 60)
+cycle = cast["사이클타임"]
+q1 = cycle.quantile(0.25)
+q3 = cycle.quantile(0.75)
+iqr = q3 - q1
+low = q1 - 1.5 * iqr
+high = q3 + 1.5 * iqr
+print("경계:", round(low, 4), "~", round(high, 4))
+print("경계 밖:", int(((cycle < low) | (cycle > high)).sum()), "개")
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -69,7 +79,10 @@ weld = pd.read_csv("16_welding.csv", encoding="utf-8-sig")  # 용접 표 162행 
 #  힌트) z = (s - s.mean()) / s.std()  →  s[z.abs() > 3].tolist()
 
 # TODO: 여기에 코드를 쓰세요
-
+print("=" * 60)
+cycle = cast["사이클타임"]
+z = (cycle - cycle.mean()) / cycle.std()
+print("|Z|>3:", int((z.abs() > 3).sum()), "개 ->", cycle[z.abs() > 3].tolist())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -87,7 +100,12 @@ weld = pd.read_csv("16_welding.csv", encoding="utf-8-sig")  # 용접 표 162행 
 #        빈 칸 줄은 비교 결과가 False 라서 지워지지 않고 남습니다
 
 # TODO: 여기에 코드를 쓰세요
-
+print("=" * 60)
+cycle = cast["사이클타임"]
+far = (cycle < -1.8875) | (cycle > 58.6125)
+kept = cast.loc[~far]
+print("제거:", cast.shape, "->", kept.shape)
+print("상태 1:", int((cast["상태"] == 1).sum()), "->", int((kept["상태"] == 1).sum()))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -106,7 +124,15 @@ weld = pd.read_csv("16_welding.csv", encoding="utf-8-sig")  # 용접 표 162행 
 #        def far_count(s):  a, b = s.quantile(0.25), s.quantile(0.75) 로 시작
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+def far_count(s):
+    a, b = s.quantile(0.25), s.quantile(0.75)
+    return int(((s < a - 1.5 * (b - a)) | (s > b + 1.5 * (b - a))).sum())
 
+
+wc = weld.drop_duplicates()
+print("용접:", weld.shape, "->", wc.shape)
+print("통전전류 경계 밖:", far_count(weld["통전전류"]), "->", far_count(wc["통전전류"]))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────

@@ -33,6 +33,9 @@ RULES = {"배럴온도": [999], "사출압력": [0], "스크루속도": [-999]} 
 #  힌트) cnt = df.isna().sum() 으로 센 뒤 cnt[cnt > 0]
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+cnt = df.isna().sum()
+print("열별:", cnt[cnt > 0].to_dict())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -49,6 +52,9 @@ RULES = {"배럴온도": [999], "사출압력": [0], "스크루속도": [-999]} 
 #  힌트) 읽을 때 encoding="utf-8-sig" 도 같이 줍니다. 표 전체 합계는 .sum().sum()
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+clean = pd.read_csv("15_사출성형_로그.csv", encoding="utf-8-sig", na_values=RULES)
+print("규칙 전:", int(log.isna().sum().sum()), "/ 규칙 후:", int(clean.isna().sum().sum()))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -65,6 +71,10 @@ RULES = {"배럴온도": [999], "사출압력": [0], "스크루속도": [-999]} 
 #  힌트) 불량여부는 0/1 이라서 df[TARGET].mean() * 100 이 불량 비율(%)입니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+before = round(df[TARGET].mean() * 100, 1)
+after = round(df.dropna()[TARGET].mean() * 100, 1)
+print("불량 비율 원본:", before, "% -> 행 제거:", after, "%")
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -81,6 +91,10 @@ RULES = {"배럴온도": [999], "사출압력": [0], "스크루속도": [-999]} 
 #  힌트) filled = df["최대사출압"].fillna(df["최대사출압"].median())  (결과는 꼭 변수에 받기)
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+press = df["최대사출압"]
+filled = press.fillna(press.median())
+print("표준편차 전:", round(press.std(), 2), "/ 후:", round(filled.std(), 2))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -98,6 +112,14 @@ RULES = {"배럴온도": [999], "사출압력": [0], "스크루속도": [-999]} 
 #        채울 열 = base.select_dtypes("number") 의 열 중 META 에 없는 것
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+rate = df[FEATURES].isna().mean()
+drop_cols = rate[rate >= 0.40].index.tolist()
+base = df.drop(columns=drop_cols).copy()
+inputs = [c for c in base.select_dtypes("number").columns if c not in META]
+base[inputs] = base[inputs].fillna(base[inputs].median())
+print("뺀 열:", drop_cols)
+print("남은 빈 칸:", int(base.isna().sum().sum()))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────

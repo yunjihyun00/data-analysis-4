@@ -29,6 +29,8 @@ std_tbl = pd.read_csv("14_hydraulic_std.csv", encoding="utf-8-sig")  # 4행 5열
 #  힌트) hyd["밸브상태"].value_counts() 뒤에 .to_dict() 를 붙이면 됩니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+print("값별:", hyd["밸브상태"].value_counts().to_dict())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -45,6 +47,8 @@ std_tbl = pd.read_csv("14_hydraulic_std.csv", encoding="utf-8-sig")  # 4행 5열
 #  힌트) 괄호 안에는 열 이름 글자가 아니라 열 자체(hyd["냉각기상태"])를 넣습니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+print(pd.crosstab(hyd["냉각기상태"], hyd["운전부하"], margins=True, margins_name="합계").to_string())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -65,6 +69,8 @@ std_tbl = pd.read_csv("14_hydraulic_std.csv", encoding="utf-8-sig")  # 4행 5열
 #  힌트) hyd.groupby("냉각기상태")["온도"].mean() 까지가 평균입니다.
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+print("온도 평균:", hyd.groupby("냉각기상태")["온도"].mean().round(3).to_dict())
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -81,6 +87,10 @@ std_tbl = pd.read_csv("14_hydraulic_std.csv", encoding="utf-8-sig")  # 4행 5열
 #  힌트) 한 줄 모양은 print(f"{name} : {r:+.4f}")  ( :+ 는 + 부호까지 찍어 줌)
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+for name, part in hyd.groupby("냉각기상태"):
+    r = part["온도"].corr(part["진동"])
+    print(f"{name} : {r:+.4f}")
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────
@@ -100,6 +110,14 @@ std_tbl = pd.read_csv("14_hydraulic_std.csv", encoding="utf-8-sig")  # 4행 5열
 #        붙일 때는 .reset_index().merge(std_tbl[["냉각기상태", "담당팀"]], on="냉각기상태")
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
+rep = hyd.groupby("냉각기상태").agg(
+    줄수=("온도", "count"),
+    온도평균=("온도", "mean"),
+    온도퍼짐=("온도", "std"),
+).round(3)
+rep = rep.reset_index().merge(std_tbl[["냉각기상태", "담당팀"]], on="냉각기상태")
+print(rep.to_string(index=False))
 
 
 # ── 이렇게 나오면 맞습니다 ─────────────────────────────

@@ -243,6 +243,7 @@ for k in (3, 5):
 #
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 by_cp = sorted(rows, key=lambda row: float(row[4]), reverse=True)[:3]
 for row in by_cp[:3]:
     print([row[0], row[1], row[4]])
@@ -323,6 +324,7 @@ print(
 #
 
 # TODO: 여기에 코드를 쓰세요
+print("=" * 60)
 line_names = sorted(set(row[6] for row in dirty))
 print(f"{'라인':<4}{'줄':>4}{'유효':>5}{'빈칸':>5}{'CP평균':>9}{'이상':>5}{'비율':>8}")
 n_sum = 0
