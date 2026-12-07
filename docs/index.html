@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데이터 분석 학습장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<style>
+/* VOICE everyday study: calm, one person's own notebook
+   IDEA a ring-bound study binder: coloured index tabs on top, unit spine on the left, open page in the middle
+   PICTURE the working thing itself: the open page (guide) or the split problem / editor desk
+   COLOUR white paper, plum ink, one committed pink for tabs and marks, soft pink for boxes
+   TYPE IBM Plex Sans KR for text, Nanum Gothic Coding for code
+   LAYOUT laptop: tabs bar, unit spine 240px, page; practice = 1/3 problem, 2/3 editor. phone: stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b1418);--paper:light-dark(#fff,#221a1f);--ink:light-dark(#2b1d26,#f3e6ee);--mute:light-dark(#7a6672,#b9a3b0);--line:light-dark(#efdde6,#3a2c34);--pink:light-dark(#d63b7a,#ff7eb0);--pinkbg:light-dark(#fde8f0,#3a2030);--soft:light-dark(#fbf4f7,#261d22);--code:light-dark(#f7f3f5,#140f12);--ok:light-dark(#1d7a4f,#6fd6a1);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;display:flex;flex-direction:column;overflow:hidden}
+button,select{font:inherit;color:inherit}
+code,pre,.CodeMirror{font-family:"Nanum Gothic Coding",Consolas,monospace}
+header{display:flex;align-items:center;gap:20px;padding:0 max(2vw,16px);border-bottom:1px solid var(--line);background:var(--paper);flex:none;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;padding:14px 0;white-space:nowrap}
+.brand b{color:var(--pink)}
+.tabs{display:flex;gap:4px;align-self:stretch;align-items:flex-end;flex-wrap:wrap}
+.tab{border:1px solid transparent;border-bottom:0;background:none;padding:10px 18px 11px;border-radius:10px 10px 0 0;cursor:pointer;color:var(--mute);font-weight:500;min-height:44px;margin-bottom:-1px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{background:var(--pinkbg);color:var(--pink);border-color:var(--line);border-bottom:1px solid var(--pinkbg)}
+.py{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.py i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-right:6px;vertical-align:1px}
+.py.on i{background:var(--ok)}.py.busy i{background:var(--pink);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.app{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr);min-height:0}
+.app.closed{grid-template-columns:0 minmax(0,1fr)}.app.closed nav.units{visibility:hidden;padding:0;border:0}
+.app.nounits{grid-template-columns:minmax(0,1fr)}.app.nounits nav.units{display:none}
+.navbtn{border:1px solid var(--line);background:var(--paper);border-radius:8px;width:40px;height:40px;cursor:pointer;font-size:18px;line-height:1}
+.navbtn[aria-expanded=false]{background:var(--pinkbg);color:var(--pink)}
+/* data */
+.dview{flex:1;display:grid;grid-template-columns:280px minmax(0,1fr);min-height:0}
+.flist{border-right:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;min-height:0}
+.flist input{margin:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--paper);color:var(--ink)}
+.flist .items{overflow-y:auto;padding:0 8px 16px}
+.fi{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.35}
+.fi small{display:block;color:var(--mute);font-size:12px}
+.fi:hover{background:var(--pinkbg)}.fi[aria-current=true]{background:var(--pink);color:#fff}.fi[aria-current=true] small{color:#fde8f0}
+.fview{overflow:auto;padding:18px 20px 40px}
+.fview h2{margin:0 0 4px;font-size:22px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 14px}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 220px)}
+.tbl table{border-collapse:collapse;font-size:13.5px;white-space:nowrap}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:5px 10px;text-align:right}
+.tbl th{position:sticky;top:0;background:var(--pinkbg);text-align:center}
+.tbl td.t{text-align:left}.tbl td.n{color:var(--mute);background:var(--soft);position:sticky;left:0}
+.tbl td.na{background:light-dark(#fff3cd,#3a3218);color:var(--mute)}
+.pub #ansBtn,.pub [data-side="h"]{display:none}
+.hint-note{font-size:14px;color:var(--mute);margin:0 0 10px}
+.tpl{font-family:"Nanum Gothic Coding",Consolas,monospace;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;line-height:1.6;white-space:pre;overflow-x:auto;margin:0 0 12px}
+.tpl .blank{background:var(--pinkbg);color:var(--pink);border-radius:3px;font-weight:700}
+nav.units{border-right:1px solid var(--line);overflow-y:auto;padding:12px 8px;background:var(--soft)}
+.unit{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer;line-height:1.35;font-size:14px;align-items:baseline}
+.unit:hover{background:var(--pinkbg)}
+.unit b{color:var(--pink);font-variant-numeric:tabular-nums;width:22px;flex:none;text-align:right}
+.unit[aria-current=true]{background:var(--pink);color:#fff}.unit[aria-current=true] b{color:#fff}
+.unit.off{opacity:.45}
+.pick{display:none}
+main{overflow:hidden;min-height:0;display:flex}
+/* guide */
+.guide{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 220px;overflow:hidden}
+.page{overflow-y:auto;padding:28px max(4vw,16px) 80px;scroll-padding-top:16px}
+.page article{max-width:860px;margin:0 auto}
+.outline{overflow-y:auto;border-left:1px solid var(--line);padding:24px 14px;font-size:13px}
+.outline p{margin:0 0 8px;font-weight:700;color:var(--mute)}
+.outline a{display:block;color:var(--mute);text-decoration:none;padding:4px 8px;border-radius:6px;line-height:1.35}
+.outline a:hover{background:var(--pinkbg);color:var(--pink)}
+.md h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.02em;border-bottom:3px solid var(--pink);padding-bottom:10px;margin:0 0 20px}
+.md h2{font-size:23px;border-bottom:1px solid var(--line);padding-bottom:6px;margin:40px 0 14px}
+.md h3{font-size:18px;margin:28px 0 10px}
+.md a{color:var(--pink)}
+.md table{border-collapse:collapse;margin:12px 0;font-size:15px;display:block;overflow-x:auto;max-width:100%}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;text-align:left}
+.md th{background:var(--pinkbg)}
+.md pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+.md pre code.hljs{background:none;padding:0}
+.md :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+.md blockquote{border-left:4px solid var(--pink);background:var(--pinkbg);margin:14px 0;padding:8px 16px;border-radius:0 8px 8px 0}
+.md blockquote p{margin:6px 0}
+.md hr{border:0;border-top:1px dashed var(--line);margin:32px 0}
+.copy{position:absolute;top:6px;right:6px;font-size:12px;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:2px 8px;cursor:pointer;opacity:.75}
+.flash{animation:fl 1.6s}
+@keyframes fl{0%{background:var(--pinkbg)}100%{background:transparent}}
+.empty{max-width:560px;margin:15vh auto;text-align:center;color:var(--mute)}
+.empty button{margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--pink);color:var(--pink)}
+.btn.main{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.btn.main:hover{filter:brightness(1.08);color:#fff}
+.btn[aria-pressed=true]{background:var(--pinkbg);color:var(--pink);border-color:var(--pink)}
+.btn:focus-visible,.tab:focus-visible,.unit:focus-visible,.qn:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+/* practice */
+.desk{flex:1;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);min-height:0}
+.brief{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;background:var(--soft)}
+.qnav{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.qn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:700}
+.qn[aria-current=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.qn.done{border-color:var(--ok);color:var(--ok)}
+.qn.done[aria-current=true]{color:#fff}
+.side-tabs{margin-left:auto;display:flex;gap:4px}
+.side-tabs .btn{padding:6px 10px;min-height:36px}
+.brief-body{overflow-y:auto;padding:18px 20px 40px}
+.brief h2{font-size:21px;line-height:1.3;margin:0 0 14px;letter-spacing:-.01em}
+.brief h2 small{display:block;font-size:13px;color:var(--pink);font-weight:700;margin-bottom:4px}
+.field{margin:0 0 14px}
+.field dt{font-size:13px;font-weight:700;color:var(--pink);margin-bottom:2px}
+.field dd{margin:0;white-space:pre-wrap;font-size:15px}
+.field dd code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:14px}
+.expect{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px;white-space:pre;overflow-x:auto;margin:6px 0 16px;line-height:1.5}
+details.setup{margin-top:8px;font-size:14px}
+details.setup summary{cursor:pointer;color:var(--mute);padding:4px 0}
+details.setup pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;overflow-x:auto}
+.work{display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.bar .hint{font-size:13px;color:var(--mute);margin-left:auto}
+.bar label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.editor{flex:1 1 55%;min-height:180px;position:relative;border-bottom:1px solid var(--line)}
+.editor .CodeMirror{position:absolute;inset:0;height:auto;font-size:15px;background:var(--paper);color:var(--ink)}
+.CodeMirror-gutters{background:var(--soft);border-right:1px solid var(--line)}
+.CodeMirror-linenumber{color:var(--mute)}
+.CodeMirror-cursor{border-left-color:var(--pink)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:var(--pinkbg)!important}
+.cm-s-default .cm-keyword{color:light-dark(#b0186a,#ff8fc2)}.cm-s-default .cm-string{color:light-dark(#1d6b46,#8fe0b5)}.cm-s-default .cm-comment{color:var(--mute)}.cm-s-default .cm-number{color:light-dark(#7a3fb0,#c9a4ff)}.cm-s-default .cm-builtin,.cm-s-default .cm-def{color:light-dark(#1f5fa8,#8cc4ff)}.cm-s-default .cm-variable{color:var(--ink)}.cm-s-default .cm-operator{color:var(--ink)}
+.CodeMirror-placeholder{color:var(--mute)!important}
+.lower{flex:1 1 45%;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;overflow:hidden}
+.lower.with-ans{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pane{overflow:auto;padding:12px 16px;min-height:0}
+.pane h3{font-size:13px;color:var(--mute);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.out{white-space:pre;font:14px/1.5 "Nanum Gothic Coding",Consolas,monospace;margin:0}
+.out .e{color:var(--err)}
+.out img{max-width:100%;display:block;margin:8px 0;border:1px solid var(--line);border-radius:6px;background:#fff}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;font-weight:700}
+.badge.ok{background:light-dark(#e3f5ec,#173527);color:var(--ok)}
+.badge.no{background:var(--pinkbg);color:var(--pink)}
+.ans{border-left:1px solid var(--line);background:var(--soft)}
+.ans pre{margin:0;font-size:14px;line-height:1.55;white-space:pre}
+.ans pre code.hljs{background:none;padding:0}
+.memo{flex:1;width:100%;border:0;padding:14px 16px;font:15px/1.6 "Nanum Gothic Coding",Consolas,monospace;background:var(--paper);color:var(--ink);resize:none}
+@media(max-width:1100px){.guide{grid-template-columns:minmax(0,1fr)}.outline{display:none}}
+@media(max-width:900px){
+  body{overflow:auto;height:auto}html{height:auto}
+  .app{grid-template-columns:minmax(0,1fr)}
+  nav.units{display:none}
+  .pick{display:block;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+  .pick select{width:100%;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+  main,.guide,.page,.desk,.brief,.brief-body,.work{overflow:visible;display:block}
+  .brief{border-right:0;border-bottom:1px solid var(--line)}
+  .editor{height:52vh}
+  .lower,.lower.with-ans{display:block}
+  .ans{border-left:0;border-top:1px solid var(--line)}
+  .py{margin-left:0}
+  .navbtn{display:none}
+  .dview{display:block}.flist .items{max-height:40vh}.tbl{max-height:70vh}
+}
+@media(prefers-reduced-motion:reduce){.py.busy i,.flash{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="navbtn" id="navBtn" aria-label="단원 목록 열고 닫기" aria-expanded="true">☰</button>
+  <div class="brand">데이터 분석 <b>학습장</b></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-lecture" data-v="lecture">수업 가이드</button>
+    <button class="tab" role="tab" id="t-pguide" data-v="pguide">실습 가이드</button>
+    <button class="tab" role="tab" id="t-practice" data-v="practice">실습 문제</button>
+    <button class="tab" role="tab" id="t-data" data-v="data">데이터</button>
+  </div>
+  <div class="py" id="pystat"><i></i>파이썬은 처음 실행할 때 불러와</div>
+</header>
+<div class="pick"><select id="unitPick" aria-label="단원 고르기"></select></div>
+<div class="app">
+  <nav class="units" id="units" aria-label="단원"></nav>
+  <main id="main"><div class="empty">자료 불러오는 중…</div></main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/display/placeholder.min.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('dal:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('dal:' + k, JSON.stringify(v)); } catch {} }
+};
+let DATA = null, view = 'lecture', unit = 12, q = 1, cm = null, showAns = false, sideMode = 'q';
+
+const short = u => (u.title || `${u.n}단원`).replace(/^\d+단원\.?\s*/, '').replace(/\s*\(교재[^)]*\)/, '');
+const slug = t => t.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+
+/* ---------- routing: #lecture-12, #practice-12-3, #data-5 ---------- */
+let dfile = 0;
+function readHash() {
+  const m = location.hash.match(/^#(lecture|pguide|practice|data)-(\d+)(?:-(\d+))?$/);
+  if (m) { view = m[1]; if (view === 'data') dfile = +m[2]; else { unit = +m[2]; q = +(m[3] || 1); } }
+  else { const s = store.get('last', null); if (s) ({ view, unit, q } = s); }
+}
+function go(v, u, n) {
+  view = v ?? view; unit = u ?? unit; q = n ?? (v || u ? 1 : q);
+  const h = view === 'data' ? `#data-${dfile}` : `#${view}-${unit}` + (view === 'practice' ? `-${q}` : '');
+  if (location.hash !== h) history.replaceState(null, '', h);
+  store.set('last', { view, unit, q });
+  render();
+}
+
+/* ---------- unit spine ---------- */
+function drawUnits() {
+  const has = u => view === 'pguide' ? !!u.pguide : view === 'practice' ? !!u.practice : !!u.lecture;
+  $('#units').innerHTML = DATA.units.map(u =>
+    `<button class="unit${has(u) ? '' : ' off'}" data-u="${u.n}" ${u.n === unit ? 'aria-current="true"' : ''}><b>${u.n}</b><span>${esc(short(u))}</span></button>`).join('');
+  $('#unitPick').innerHTML = DATA.units.map(u => `<option value="${u.n}" ${u.n === unit ? 'selected' : ''}>${u.n}단원 · ${esc(short(u))}</option>`).join('');
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === view));
+}
+
+/* ---------- markdown page with working in-page links ---------- */
+function mdHTML(src) {
+  const html = marked.parse(src, { headerIds: false, mangle: false });
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  // 목차 칸은 오른쪽 "이 페이지" 목록과 겹쳐서 뺀다 (md 파일은 그대로)
+  box.querySelectorAll('h2,h3').forEach(h => {
+    if (!/^\s*목차\s*$/.test(h.textContent)) return;
+    const lv = +h.tagName[1]; let n = h.nextElementSibling;
+    while (n && !(/^H[1-6]$/.test(n.tagName) && +n.tagName[1] <= lv) && n.tagName !== 'HR') { const x = n.nextElementSibling; n.remove(); n = x; }
+    h.remove();
+  });
+  const seen = {};
+  box.querySelectorAll('h1,h2,h3,h4').forEach(h => {
+    let id = slug(h.textContent);
+    if (seen[id] != null) id += '-' + (++seen[id]); else seen[id] = 0;
+    h.id = 'h-' + id;
+  });
+  box.querySelectorAll('pre code').forEach(c => { try { hljs.highlightElement(c); } catch {} });
+  box.querySelectorAll('pre').forEach(p => p.insertAdjacentHTML('beforeend', '<button class="copy" type="button">복사</button>'));
+  box.querySelectorAll('a[href]').forEach(a => { if (!a.getAttribute('href').startsWith('#')) a.target = '_blank'; });
+  return box.innerHTML;
+}
+function wireMd(root, scroller) {
+  root.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a) {
+      e.preventDefault();
+      const id = 'h-' + slug(decodeURIComponent(a.getAttribute('href').slice(1)).replace(/-/g, ' ')).replace(/ /g, '-');
+      const raw = 'h-' + decodeURIComponent(a.getAttribute('href').slice(1)).toLowerCase();
+      const t = root.querySelector(`[id="${CSS.escape(raw)}"]`) || root.querySelector(`[id="${CSS.escape(id)}"]`);
+      if (t) { t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); }
+      return;
+    }
+    const b = e.target.closest('.copy');
+    if (b) {
+      const code = b.parentElement.querySelector('code')?.innerText ?? '';
+      navigator.clipboard.writeText(code).then(() => { b.textContent = '복사됨'; setTimeout(() => b.textContent = '복사', 1200); }, () => { b.textContent = '복사 안 됨'; });
+    }
+  });
+}
+
+function renderGuide(kind) {
+  const u = DATA.units.find(x => x.n === unit);
+  const src = kind === 'lecture' ? u.lecture : u.pguide;
+  if (!src) {
+    $('#main').innerHTML = `<div class="empty"><p>${unit <= 11 ? '01~11단원은 수업 가이드 안에 실습 설명이 같이 들어 있어.' : '이 단원은 아직 가이드가 없어.'}</p><button class="btn main" id="toLecture">${unit}단원 수업 가이드 보기</button></div>`;
+    $('#toLecture').onclick = () => go('lecture', unit);
+    return;
+  }
+  $('#main').innerHTML = `<div class="guide"><div class="page" id="page"><article class="md" id="art"></article></div><aside class="outline" id="outline"></aside></div>`;
+  $('#art').innerHTML = mdHTML(src);
+  const hs = [...$('#art').querySelectorAll('h2')];
+  $('#outline').innerHTML = '<p>이 페이지</p>' + hs.map(h => `<a href="#${esc(h.id.slice(2))}">${esc(h.textContent)}</a>`).join('');
+  wireMd($('#art'), $('#page'));
+  wireMd($('#outline'), $('#page'));
+  $('#outline').addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a) return;
+    const t = document.getElementById('h-' + a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({ block: 'start' });
+  });
+  $('#page').scrollTop = store.get(`scroll:${kind}:${unit}`, 0);
+  $('#page').addEventListener('scroll', e => store.set(`scroll:${kind}:${unit}`, e.target.scrollTop), { passive: true });
+}
+
+/* ---------- practice desk ---------- */
+const codeKey = (u, n) => `code:${u}:${n}`;
+const fmtDesc = d => esc(d).replace(/`([^`]+)`/g, '<code>$1</code>');
+function parseDesc(d) {
+  // "할 일) … / 쓰는 것) … / 힌트) …" 로 나눠 보여 준다
+  const parts = []; let cur = null;
+  d.split('\n').forEach(l => {
+    const m = l.match(/^\s*(할 일|쓰는 것|힌트|──\s*힌트\s*──)\s*[):：]?\s*(.*)$/);
+    if (m) { cur = { k: m[1].replace(/─|\s/g, '') === '힌트' ? '힌트' : m[1], v: [m[2]] }; parts.push(cur); }
+    else if (cur) cur.v.push(l.replace(/^\s{0,8}/, ''));
+    else { cur = { k: '', v: [l] }; parts.push(cur); }
+  });
+  return parts.map(p => ({ k: p.k, v: p.v.join('\n').trim() })).filter(p => p.v);
+}
+const confirmBox = () => window.confirm('지금 쓴 코드를 지우고 바꿀까?');
+const SKIP = new Set(['pd', 'np', 'plt', 'os', 'df', 'print', 'import', 'from', 'as', 'in', 'for', 'if', 'and', 'or', 'not', 'True', 'False', 'None', 'axis', 'f']);
+// 정답 코드에서 "쓰는 것"에 적힌 이름만 ____ 로 비운 연습용 틀
+function template(p) {
+  const uses = parseDesc(p.desc).filter(x => x.k.replace(/\s/g, '') === '쓰는것').map(x => x.v).join(' ');
+  const toks = [...new Set((uses.replace(/(["'])[^"']*\1/g, ' ').match(/[A-Za-z_][A-Za-z0-9_]*/g) || []).filter(t => !SKIP.has(t) && t.length > 1))];
+  const blankOut = (code, re) => code.split(/("[^"\n]*"|'[^'\n]*'|#[^\n]*)/).map((part, i) => i % 2 ? part : part.replace(re, (m, dot) => (dot || '') + '____')).join('');
+  let out = p.answer;
+  if (toks.length) {
+    const alt = toks.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    out = blankOut(out, new RegExp(`(\\.)?\\b(?:${alt})\\b(?=\\s*[(\\[.]|\\s*$|\\s*\\))`, 'gm'));
+  }
+  if (out === p.answer) out = blankOut(out, /(\.)(?:[a-z_]\w*)(?=\()/g);
+  return out;
+}
+function guideSection(u, n) {
+  if (!u.pguide) return null;
+  const lines = u.pguide.split('\n'); let s = -1, e = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    if (s < 0 && /^##\s/.test(lines[i]) && new RegExp(`문제\\s*${n}(?!\\d)`).test(lines[i])) s = i;
+    else if (s >= 0 && /^##\s/.test(lines[i])) { e = i; break; }
+  }
+  return s < 0 ? null : lines.slice(s, e).join('\n');
+}
+
+function renderPractice() {
+  const u = DATA.units.find(x => x.n === unit), P = u.practice;
+  if (!P) { $('#main').innerHTML = '<div class="empty">이 단원은 실습 문제가 없어.</div>'; return; }
+  if (P.kind === 'md') return renderMdPractice(u, P);
+  const probs = P.problems; if (q > probs.length) q = 1;
+  const p = probs[q - 1];
+  const done = store.get(`done:${unit}`, {});
+  $('#main').innerHTML = `
+  <div class="desk">
+    <section class="brief">
+      <div class="qnav">${probs.map(x => `<button class="qn${done[x.n] ? ' done' : ''}" data-q="${x.n}" ${x.n === q ? 'aria-current="true"' : ''} aria-label="문제 ${x.n}">${x.n}</button>`).join('')}
+        <div class="side-tabs"><button class="btn" data-side="q" aria-pressed="${sideMode === 'q'}">문제</button><button class="btn" data-side="g" aria-pressed="${sideMode === 'g'}">가이드</button><button class="btn" data-side="h" aria-pressed="${sideMode === 'h'}">힌트</button></div>
+      </div>
+      <div class="brief-body" id="brief"></div>
+    </section>
+    <section class="work">
+      <div class="bar">
+        <button class="btn main" id="run">▶ 실행</button>
+        <button class="btn" id="ansBtn" aria-pressed="${showAns}">정답 ${showAns ? '닫기' : '보기'}</button>
+        <button class="btn" id="reset">지우기</button>
+        <label title="17·19단원처럼 앞 문제에서 만든 이름을 이어 쓸 때 필요해"><input type="checkbox" id="chain" ${store.get('chain', true) ? 'checked' : ''}> 앞 문제 코드 먼저 실행</label>
+        <span class="hint">Ctrl+Enter 로도 실행</span>
+      </div>
+      <div class="editor" id="ed"></div>
+      <div class="lower${showAns ? ' with-ans' : ''}" id="lower">
+        <div class="pane"><h3>실행 결과 <span id="badge"></span></h3><div class="out" id="out"><span style="color:var(--mute)">▶ 실행을 누르면 여기에 결과가 나와.</span></div></div>
+        ${showAns ? `<div class="pane ans"><h3>정답 코드 <button class="btn" id="useAns" style="min-height:30px;padding:2px 10px;font-size:12px">내 칸에 넣기</button></h3><pre><code class="language-python" id="ansCode"></code></pre></div>` : ''}
+      </div>
+    </section>
+  </div>`;
+  drawBrief(u, P, p);
+  if (showAns) { $('#ansCode').textContent = p.answer; try { hljs.highlightElement($('#ansCode')); } catch {} }
+  cm = CodeMirror($('#ed'), {
+    value: store.get(codeKey(unit, q), ''), mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4,
+    placeholder: '# 여기에 코드를 써 봐\n# 준비 코드(왼쪽 아래)는 실행할 때 자동으로 먼저 돌아가',
+    extraKeys: { 'Ctrl-Enter': runNow, 'Cmd-Enter': runNow, Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ') }
+  });
+  cm.on('change', () => store.set(codeKey(unit, q), cm.getValue()));
+  setTimeout(() => { cm.refresh(); cm.focus(); }, 0);
+  $('.qnav').addEventListener('click', e => {
+    const b = e.target.closest('.qn'); if (b) return go('practice', unit, +b.dataset.q);
+    const s = e.target.closest('[data-side]'); if (s && !s.disabled) { sideMode = s.dataset.side; document.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', x === s)); drawBrief(u, P, p); }
+  });
+  $('#run').onclick = runNow;
+  $('#ansBtn').onclick = () => { showAns = !showAns; renderPractice(); };
+  $('#reset').onclick = () => { cm.setValue(''); cm.focus(); };
+  $('#chain').onchange = e => store.set('chain', e.target.checked);
+  if (showAns) $('#useAns').onclick = () => { cm.setValue(p.answer); cm.focus(); };
+}
+
+function drawBrief(u, P, p) {
+  const b = $('#brief');
+  b.scrollTop = 0;
+  if (sideMode === 'g') {
+    const sec = guideSection(u, p.n);
+    const note = u.pguide ? '' : `<p class="hint-note">${u.n}단원은 실습 가이드가 따로 없어서 수업 가이드를 보여 줄게.</p>`;
+    b.innerHTML = `${note}<div class="md">${mdHTML(sec || u.pguide || u.lecture || '')}</div>`;
+    wireMd(b, b);
+    return;
+  }
+  if (sideMode === 'h') {
+    const t = template(p);
+    b.innerHTML = `<h2><small>${u.n}단원 · 문제 ${p.n} 힌트</small>빈칸 채우기</h2>
+      <p class="hint-note">정답 코드에서 이번 문제의 핵심(쓰는 것)을 <b>____</b> 로 비워 뒀어. 내 칸에 넣고 빈칸만 채워 봐.</p>
+      <div class="tpl" id="tpl"></div>
+      <button class="btn" id="useTpl">내 칸에 넣기</button>`;
+    $('#tpl').innerHTML = esc(t).replace(/_{4,}/g, m => `<span class="blank">${m}</span>`);
+    $('#useTpl').onclick = () => { if (!cm.getValue().trim() || confirmBox()) { cm.setValue(t); cm.focus(); } };
+    return;
+  }
+  b.innerHTML = `
+    <h2><small>${u.n}단원 · 문제 ${p.n} / ${P.problems.length}</small>${esc(p.title)}</h2>
+    <dl>${parseDesc(p.desc).map(x => `<div class="field">${x.k ? `<dt>${esc(x.k)}</dt>` : ''}<dd>${fmtDesc(x.v)}</dd></div>`).join('')}</dl>
+    ${p.expect ? `<div class="field"><dt>이렇게 나오면 맞아</dt></div><div class="expect">${esc(p.expect)}</div>` : ''}
+    <details class="setup"><summary>준비 코드 보기 (실행할 때 자동으로 먼저 돌아가)</summary><pre><code class="language-python" id="setupCode"></code></pre></details>
+    ${P.intro ? `<details class="setup"><summary>이 단원 문제 푸는 법</summary><pre>${esc(P.intro)}</pre></details>` : ''}`;
+  $('#setupCode').textContent = P.setup;
+  try { hljs.highlightElement($('#setupCode')); } catch {}
+}
+
+function renderMdPractice(u, P) {
+  $('#main').innerHTML = `
+  <div class="desk">
+    <section class="brief"><div class="qnav"><strong>${u.n}단원 실습 (명령어 연습)</strong><div class="side-tabs"><button class="btn" data-side="q" aria-pressed="${sideMode !== 'g'}">문제</button><button class="btn" data-side="g" aria-pressed="${sideMode === 'g'}" ${u.pguide ? '' : 'disabled'}>가이드</button></div></div><div class="brief-body md" id="brief"></div></section>
+    <section class="work">
+      <div class="bar"><button class="btn" id="ansBtn" aria-pressed="${showAns}">정답 ${showAns ? '닫기' : '보기'}</button><span class="hint">git 은 터미널에서 직접 쳐 보고, 친 명령어는 여기 적어 두면 돼</span></div>
+      <div class="lower${showAns ? ' with-ans' : ''}" style="flex:1">
+        <textarea class="memo" id="memo" placeholder="내가 친 명령어 메모" aria-label="명령어 메모"></textarea>
+        ${showAns ? '<div class="pane ans md" id="ans"></div>' : ''}
+      </div>
+    </section>
+  </div>`;
+  const draw = () => { $('#brief').innerHTML = mdHTML(sideMode === 'g' && u.pguide ? u.pguide : P.question); };
+  draw(); wireMd($('#brief'), $('#brief'));
+  $('.qnav').addEventListener('click', e => { const s = e.target.closest('[data-side]'); if (s && !s.disabled) { sideMode = s.dataset.side; document.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', x === s)); draw(); } });
+  if (showAns) { $('#ans').innerHTML = mdHTML(P.answer); wireMd($('#ans'), $('#ans')); }
+  $('#memo').value = store.get(`memo:${u.n}`, '');
+  $('#memo').oninput = e => store.set(`memo:${u.n}`, e.target.value);
+  $('#ansBtn').onclick = () => { showAns = !showAns; renderMdPractice(u, P); };
+}
+
+/* ---------- python in the browser (Pyodide) ---------- */
+let pyReady = null;
+const stat = (t, cls) => { const s = $('#pystat'); s.className = 'py ' + (cls || ''); s.innerHTML = '<i></i>' + esc(t); };
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+const RUNNER = `
+import sys, io, os, json, base64, traceback
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
+from matplotlib.figure import Figure
+font_manager.fontManager.addfont("/fonts/NanumGothic.ttf")
+plt.rcParams["font.family"] = "NanumGothic"
+plt.rcParams["axes.unicode_minus"] = False
+_caps = []
+_orig = Figure.savefig
+def _sv(self, *a, **k):
+    b = io.BytesIO()
+    _orig(self, b, format="png", dpi=k.get("dpi", 90), bbox_inches=k.get("bbox_inches"))
+    _caps.append(base64.b64encode(b.getvalue()).decode())
+    if a and isinstance(a[0], (str, os.PathLike)):
+        os.makedirs(os.path.dirname(os.path.abspath(a[0])), exist_ok=True)
+    return _orig(self, *a, **k)
+Figure.savefig = _sv
+plt.show = lambda *a, **k: None
+def _tb():
+    lines = traceback.format_exc().splitlines()
+    keep = [i for i, l in enumerate(lines) if 'File "내 코드"' in l or 'File "준비 코드"' in l]
+    return "\\n".join(lines[keep[0]:] if keep else lines[-3:])
+def run_blocks(setup, prev, cur):
+    ns = {"__name__": "__main__", "__file__": "/home/pyodide/실습/문제/x.py"}
+    os.chdir("/data"); plt.close("all"); _caps.clear()
+    out = io.StringIO(); err = None; old = sys.stdout, sys.stderr
+    try:
+        sys.stdout = sys.stderr = io.StringIO()
+        try:
+            exec(compile(setup, "준비 코드", "exec"), ns)
+        except Exception:
+            err = "준비 코드에서 멈췄어:\\n" + _tb()
+        if err is None:
+            for c in prev:
+                try: exec(compile(c, "앞 문제", "exec"), ns)
+                except Exception: pass
+            os.chdir("/data"); plt.close("all"); _caps.clear()
+            sys.stdout = sys.stderr = out
+            try:
+                exec(compile(cur, "내 코드", "exec"), ns)
+            except Exception:
+                err = _tb()
+    finally:
+        sys.stdout, sys.stderr = old
+    figs = list(_caps)
+    if not figs:
+        for n in plt.get_fignums():
+            b = io.BytesIO(); plt.figure(n).savefig(b, format="png", dpi=90); figs.append(base64.b64encode(b.getvalue()).decode())
+    plt.close("all")
+    return json.dumps({"out": out.getvalue(), "err": err, "figs": figs[:6]})
+`;
+async function ensurePy() {
+  if (pyReady) return pyReady;
+  pyReady = (async () => {
+    stat('파이썬 불러오는 중… (처음 한 번 20초쯤)', 'busy');
+    await loadScript('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');
+    const py = await loadPyodide();
+    stat('표·그림 도구 불러오는 중…', 'busy');
+    await py.loadPackage(['numpy', 'pandas', 'matplotlib']);
+    const names = await (await fetch('data.json')).json();
+    py.FS.mkdirTree('/data'); py.FS.mkdirTree('/fonts');
+    let got = 0;
+    await Promise.all(names.map(async n => {
+      const buf = new Uint8Array(await (await fetch('data/' + encodeURIComponent(n))).arrayBuffer());
+      py.FS.writeFile('/data/' + n, buf); got++; stat(`데이터 파일 ${got}/${names.length}`, 'busy');
+    }));
+    py.FS.writeFile('/fonts/NanumGothic.ttf', new Uint8Array(await (await fetch('NanumGothic.ttf')).arrayBuffer()));
+    await py.runPythonAsync(RUNNER);
+    stat('파이썬 준비됨', 'on');
+    return py;
+  })().catch(e => { pyReady = null; stat('파이썬 불러오기 실패 — 새로고침 해 봐'); throw e; });
+  return pyReady;
+}
+const norm = s => s.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+async function runNow() {
+  const u = DATA.units.find(x => x.n === unit), P = u.practice, p = P.problems[q - 1];
+  const code = cm.getValue(), out = $('#out'), badge = $('#badge');
+  badge.innerHTML = ''; out.innerHTML = '<span style="color:var(--mute)">실행 중…</span>';
+  $('#run').disabled = true;
+  try {
+    const py = await ensurePy();
+    stat('실행 중…', 'busy');
+    const prev = $('#chain').checked ? P.problems.slice(0, q - 1).map(x => store.get(codeKey(unit, x.n), '')).filter(Boolean) : [];
+    await py.loadPackagesFromImports(P.setup + '\n' + prev.join('\n') + '\n' + code);
+    const r = JSON.parse(py.globals.get('run_blocks')(P.setup, py.toPy(prev), code));
+    stat('파이썬 준비됨', 'on');
+    out.innerHTML = esc(r.out) + (r.err ? `<span class="e">${esc(r.err)}</span>` : '') + r.figs.map(f => `<img alt="그린 그림" src="data:image/png;base64,${f}">`).join('');
+    if (!r.out && !r.err && !r.figs.length) out.innerHTML = '<span style="color:var(--mute)">찍힌 게 없어. print 로 찍어 봐.</span>';
+    if (!r.err && p.expect && norm(r.out) && norm(r.out) === norm(p.expect)) {
+      badge.innerHTML = '<span class="badge ok">맞았어 ✓</span>';
+      const d = store.get(`done:${unit}`, {}); d[q] = 1; store.set(`done:${unit}`, d);
+      document.querySelector(`.qn[data-q="${q}"]`)?.classList.add('done');
+    } else if (r.err) badge.innerHTML = '<span class="badge no">에러</span>';
+  } catch (e) {
+    out.innerHTML = `<span class="e">${esc(String(e.message || e))}</span>`;
+  } finally { $('#run').disabled = false; }
+}
+
+/* ---------- data tab: CSV 미리보기 ---------- */
+let FILES = null;
+function parseCSV(t) {
+  t = t.replace(/^﻿/, '');
+  const rows = []; let row = [], f = '', qd = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (qd) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else qd = false; } else f += c; }
+    else if (c === '"') qd = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f.replace(/\r$/, '')); rows.push(row); }
+  return rows;
+}
+async function renderData() {
+  if (!FILES) {
+    const names = await (await fetch('data.json')).json();
+    FILES = names.map(n => ({ n, units: DATA.units.filter(u => JSON.stringify(u).includes(n)).map(u => u.n) }));
+  }
+  if (dfile >= FILES.length) dfile = 0;
+  $('#main').innerHTML = `<div class="dview">
+    <div class="flist"><input id="fq" type="search" placeholder="파일 이름 찾기" aria-label="파일 이름 찾기" value="${esc(store.get('fq', ''))}"><div class="items" id="items"></div></div>
+    <div class="fview" id="fview"><div class="empty">파일 여는 중…</div></div></div>`;
+  const list = () => {
+    const k = $('#fq').value.trim().toLowerCase(); store.set('fq', $('#fq').value);
+    $('#items').innerHTML = FILES.map((f, i) => ({ f, i })).filter(({ f }) => !k || f.n.toLowerCase().includes(k))
+      .map(({ f, i }) => `<button class="fi" data-i="${i}" ${i === dfile ? 'aria-current="true"' : ''}>${esc(f.n)}<small>${f.units.length ? f.units.join('·') + '단원에서 씀' : '단원 자료에는 안 나옴'}</small></button>`).join('');
+  };
+  list();
+  $('#fq').oninput = list;
+  $('#items').onclick = e => { const b = e.target.closest('.fi'); if (b) { dfile = +b.dataset.i; go('data'); } };
+  const f = FILES[dfile];
+  const text = await (await fetch('data/' + encodeURIComponent(f.n))).text();
+  const rows = parseCSV(text).filter(r => r.length > 1 || r[0]);
+  const head = rows[0] || [], body = rows.slice(1), SHOW = 300;
+  const isNum = v => v !== '' && !isNaN(+v);
+  const blanks = head.map((_, j) => body.filter(r => (r[j] ?? '') === '').length);
+  $('#fview').innerHTML = `<h2>${esc(f.n)}</h2>
+    <p class="meta">${body.length.toLocaleString()}줄 × ${head.length}칸${blanks.some(Boolean) ? ' · 빈 칸 있는 열: ' + esc(head.filter((_, j) => blanks[j]).join(', ')) : ' · 빈 칸 없음'}${body.length > SHOW ? ` · 앞 ${SHOW}줄만 보여 줘` : ''}</p>
+    <div class="tbl"><table><thead><tr><th>#</th>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${
+      body.slice(0, SHOW).map((r, i) => `<tr><td class="n">${i}</td>${head.map((_, j) => { const v = r[j] ?? ''; return `<td class="${v === '' ? 'na' : isNum(v) ? '' : 't'}">${esc(v)}</td>`; }).join('')}</tr>`).join('')
+    }</tbody></table></div>`;
+}
+
+/* ---------- boot ---------- */
+function render() {
+  drawUnits();
+  $('.app').classList.toggle('nounits', view === 'data');
+  if (view === 'practice') renderPractice(); else if (view === 'data') renderData(); else renderGuide(view);
+}
+const setNav = open => { $('.app').classList.toggle('closed', !open); $('#navBtn').setAttribute('aria-expanded', open); store.set('nav', open); setTimeout(() => cm?.refresh(), 0); };
+setNav(store.get('nav', true));
+$('#navBtn').onclick = () => setNav($('.app').classList.contains('closed'));
+document.addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if (t) { sideMode = 'q'; return go(t.dataset.v, unit); }
+  const b = e.target.closest('.unit'); if (b) { showAns = false; return go(view, +b.dataset.u); }
+});
+$('#unitPick').onchange = e => { showAns = false; go(view, +e.target.value); };
+window.addEventListener('hashchange', () => { readHash(); render(); });
+fetch('content.json').then(r => r.json()).then(d => { DATA = d; if (d.public) document.body.classList.add('pub');readHash(); go(); })
+  .catch(() => { $('#main').innerHTML = '<div class="empty">자료를 못 불러왔어. 새로고침 해 봐.</div>'; });
+}
+</script>
+</body>
+</html>
